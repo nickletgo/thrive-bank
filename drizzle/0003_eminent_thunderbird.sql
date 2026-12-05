@@ -1,0 +1,3 @@
+ALTER TABLE "household" ADD CONSTRAINT "household_conversion_rate_stars_check" CHECK ("household"."conversion_rate_stars" > 0);--> statement-breakpoint
+ALTER TABLE "household" ADD CONSTRAINT "household_conversion_rate_minor_units_check" CHECK ("household"."conversion_rate_minor_units" > 0);--> statement-breakpoint
+ALTER TABLE "household" ADD CONSTRAINT "household_award_warning_threshold_check" CHECK ("household"."award_warning_threshold" > 0);

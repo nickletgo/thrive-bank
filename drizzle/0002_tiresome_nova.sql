@@ -1,0 +1,1 @@
+ALTER TABLE "household" ADD CONSTRAINT "household_bank_day_check" CHECK ("household"."bank_day" between 0 and 6);

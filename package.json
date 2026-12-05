@@ -1,0 +1,52 @@
+{
+  "name": "thrive-bank",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run pwa:build && next dev",
+    "dev:test": "node scripts/e2e-server.mjs",
+    "build": "npm run pwa:build && next build",
+    "build:check": "npm run pwa:build && node scripts/release-build.mjs",
+    "pwa:build": "node scripts/build-service-worker.mjs",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "test": "vitest run",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "test:full": "npm run test && npm run test:e2e",
+    "release:check": "npm run lint && npm run typecheck && npm run test && npm run build:check && npm run test:e2e",
+    "review:data": "node scripts/review-data.mjs"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.6.29",
+    "better-auth": "^1.6.29",
+    "drizzle-orm": "^0.45.2",
+    "next": "16.3.5",
+    "pg": "^8.23.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "resend": "^6.20.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.64.1",
+    "@testcontainers/postgresql": "^12.1.0",
+    "@types/node": "^20",
+    "@types/pg": "^8.21.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "ajv": "^6.15.0",
+    "drizzle-kit": "^0.31.10",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.5",
+    "testcontainers": "^12.1.0",
+    "typescript": "^5",
+    "vercel": "68.0.0",
+    "vitest": "^4.1.11",
+    "yaml": "2.9.0"
+  }
+}
