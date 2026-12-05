@@ -1,0 +1,94 @@
+name: Release checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Application checks
+    if: >-
+      github.repository == 'nickletgo/thrive-bank' &&
+      (github.event_name == 'pull_request' ||
+       github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify dispatch ref
+        if: github.event_name == 'workflow_dispatch'
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build:check
+
+  mobile-chrome:
+    name: Mobile Chrome
+    if: >-
+      github.repository == 'nickletgo/thrive-bank' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify dispatch ref
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=mobile-chrome
+
+  mobile-safari:
+    name: Mobile Safari
+    if: >-
+      github.repository == 'nickletgo/thrive-bank' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify dispatch ref
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:e2e -- --project=mobile-safari
+
+  release-gate:
+    name: Release gate
+    needs: [checks, mobile-chrome, mobile-safari]
+    if: >-
+      always() &&
+      github.repository == 'nickletgo/thrive-bank' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all checks to pass
+        env:
+          CHECKS_PASSED: >-
+            ${{ needs.checks.result == 'success' &&
+                needs.mobile-chrome.result == 'success' &&
+                needs.mobile-safari.result == 'success' }}
+        run: test "$GITHUB_REF" = refs/heads/main && test "$CHECKS_PASSED" = true

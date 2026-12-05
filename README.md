@@ -92,6 +92,24 @@ navigation between them does not discard either screen.
 
 The versioned REST interface is documented at `/api/openapi.json`.
 
+## GitHub Actions
+
+The [Release checks workflow](.github/workflows/release-checks.yml) runs
+`npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, and
+`npm run build:check` on pull requests into `main` and pushes to `main`.
+The test command includes the Testcontainers PostgreSQL integration suite.
+These automatic runs do not install or run phone browsers.
+
+To run the phone suites, open **Actions**, select **Release checks**, and
+choose **Run workflow** on `main` in `nickletgo/thrive-bank`. Only a manual
+run on that repository's `refs/heads/main` runs `mobile-chrome` and
+`mobile-safari`. Each project runs once, alongside the application checks.
+The **Release gate** passes only if all three jobs pass. CI does not run
+`tablet-safari`.
+
+The workflow does not use production credentials or deploy. A passing gate
+does not publish an application or change the live site.
+
 ## Isolated builds and browser tests
 
 The browser suite starts its own isolated PostgreSQL container and
