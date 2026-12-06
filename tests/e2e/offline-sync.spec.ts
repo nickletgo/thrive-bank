@@ -249,16 +249,19 @@ test("installed Guardian shell reopens the last authorized Household offline", a
 offlineTest("History applies foreground changes without downloading its complete ledger again", async ({
   page,
   originConnection,
-}, testInfo) => {
-  await signIn(page, `incremental-history-${testInfo.project.name}-${Date.now()}@example.com`);
-  await createHousehold(page, "Rivera Household");
-  const childProfileId = await createChildProfile(page, "Mia");
+}) => {
+  const householdId = await openReviewHousehold(page, ["Mia"]);
+  await expect.poll(() =>
+    page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+  ).toBe(true);
+  const children = await page.request.get(`/api/v1/households/${householdId}/child-profiles`);
+  expect(children.ok()).toBe(true);
+  const { data: { childProfiles: [child] } } = await children.json();
+  expect(child).toMatchObject({ displayName: "Mia", id: expect.any(String) });
   await awardStars(page, "Mia", "5", "Helped with dinner");
   await page.getByRole("link", { name: "History", exact: true }).click();
   await expect(page.getByText("Helped with dinner")).toBeVisible();
   await page.waitForLoadState("networkidle");
-  const url = new URL(page.url());
-  const householdId = url.searchParams.get("household");
   const fullLedgerRequests: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.endsWith("/ledger")) {
@@ -270,7 +273,7 @@ offlineTest("History applies foreground changes without downloading its complete
       commandId: randomUUID(),
       type: "STAR_AWARD",
       causalPredecessorIds: [],
-      payload: { childProfileId, amount: 7, note: "Read together" },
+      payload: { childProfileId: child.id, amount: 7, note: "Read together" },
     }] },
   });
   expect(award.ok()).toBe(true);
